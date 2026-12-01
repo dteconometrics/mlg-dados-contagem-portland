@@ -1,0 +1,304 @@
+---
+title: "Modelos Lineares Generalizados para Dados de Contagem e Inflação de Zeros"
+subtitle: "Da Distribuição à Verossimilhança: Um Estudo sobre Violência Doméstica em Portland (Famoye & Singh, 2006)"
+author: "Projeto de Modelagem Estatística & Ciência de Dados"
+lang: pt-BR
+format:
+  revealjs:
+    theme: simple
+    embed-resources: false
+    slide-number: c/t
+    transition: fade
+    width: 1280
+    height: 740
+    center: false
+    history: false
+    html-math-method: katex
+---
+
+<style>
+.reveal { color: #0f172a; font-family: 'Segoe UI', Roboto, Arial, sans-serif; font-size: 27px; }
+.reveal h1, .reveal h2, .reveal h3 { color: #0f766e; font-family: Georgia, serif; text-transform: none; }
+.reveal h1 { font-size: 1.75em; line-height: 1.2; }
+.reveal h2 { font-size: 1.35em; margin-bottom: 0.45em; border-bottom: 2px solid #ccfbf1; padding-bottom: 0.18em; }
+.reveal h3 { font-size: 1.05em; color: #115e59; margin-bottom: 0.25em; }
+.reveal .slides section { text-align: left; }
+.reveal table { width: 100%; font-size: 0.78em; border-collapse: collapse; margin-top: 0.35em; }
+.reveal table thead th { background-color: #f0fdfa; color: #0f766e; border-bottom: 2px solid #0f766e; padding: 7px 10px; }
+.reveal table tbody td { padding: 6px 10px; border-bottom: 1px solid #e2e8f0; }
+.reveal strong { color: #0f766e; }
+.box-card { background: #f8fafc; border-left: 5px solid #0f766e; border-radius: 8px; padding: 12px 16px; margin: 10px 0; font-size: 0.88em; }
+.box-warn { background: #fffbeb; border-left: 5px solid #d97706; border-radius: 8px; padding: 12px 16px; margin: 10px 0; font-size: 0.88em; }
+.cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+.small-math { font-size: 0.82em; }
+</style>
+
+## 1. Contexto Científico e Problema de Pesquisa
+
+<div class="cols-2">
+<div>
+
+**Origem do Estudo (ICPSR 3353 · Parte 12)**
+
+- Programa do *Portland Police Bureau* (*Domestic Violence Reduction Unit*, 1996–1997).
+- **Onda 2 de entrevistas:** acompanhamento com vítimas cerca de 6 meses após o episódio policial.
+- Das **396** entrevistas realizadas, **214** possuem registros completos nas 12 covariáveis de vítima (`_v`) e agressor (`_b`).
+- **Variável Resposta (`indice_violencia`):** soma das frequências de 10 comportamentos de violência severa (**W2Q53 a W2Q62**).
+
+</div>
+<div>
+
+**Artigo de Referência: Famoye & Singh (2006)**
+
+<div class="box-card">
+*"Zero-Inflated Generalized Poisson Regression Model with an Application to Domestic Violence Data"*  
+(*Journal of Data Science*, 4, 117–130)
+</div>
+
+**Pergunta Central de Modelagem:**
+Como evoluir da regressão de **Poisson** para modelos que tratam simultaneamente a **superdispersão** e a **inflação de zeros estruturais** (**NB2**, **ZIP**, **ZINB** e **ZIGP**)?
+
+</div>
+</div>
+
+---
+
+## 2. O Duplo Desafio Estatístico na Amostra de Portland
+
+![](perfil.png){width=94% fig-align="center"}
+
+<div class="cols-2">
+<div class="box-card">
+**1. Excesso de Zeros (66,36%)**  
+**142** das 214 entrevistas têm índice zero; nas **72** entrevistas positivas, a média salta para **12,50** (máximo de **65**).
+</div>
+<div class="box-warn">
+**2. Superdispersão Extrema (Var/Média = 26,72×)**  
+Média global $\bar{y} = 4{,}21$ vs. Variância amostral $s^2 = 112{,}39$ ($DP = 10{,}60$), violando a equidispersão do Poisson.
+</div>
+</div>
+
+---
+
+## 3. Variáveis Explicativas: Reprodução da Tabela 1 do Artigo
+
+Doze preditores caracterizam **vítima (`_v`)** e **agressor (`_b`)** nas 214 entrevistas completas:
+
+| Variável (Projeto) | Sigla (Artigo) | Escala / Tipo | Vítima (`_v`) | Agressor (`_b`) | Leitura Descritiva na Amostra |
+|:---|:---:|:---:|---:|---:|:---|
+| `escolaridade` | `Edu` | Ordinal (1–3) | $2{,}29 \pm 0{,}75$ | $2{,}07 \pm 0{,}78$ | Vítimas têm escolaridade média ligeiramente maior |
+| `emprego_integral` | `Emp` | Binária (0/1) | $50{,}5\%$ | $65{,}9\%$ | Maior proporção de emprego integral entre agressores |
+| `faixa_renda` | `Inc` | Ordinal (1–5) | $2{,}57 \pm 1{,}31$ | $3{,}07 \pm 1{,}47$ | Renda anual média superior entre os agressores |
+| `interacao_familiar` | `Fam` | Binária (0/1) | $82{,}2\%$ | $72{,}0\%$ | Alta presença de interação familiar em ambos |
+| `participacao_clube` | `Club` | Binária (0/1) | $27{,}1\%$ | $19{,}2\%$ | $27{,}1\%$ das vítimas participam de clubes/grupos |
+| `problema_alcool_drogas` | `Drug` | Binária (0/1) | $13{,}6\%$ | **$62{,}1\%$** | **$62{,}1\%$ dos agressores** têm problema com álcool/drogas |
+
+---
+
+## 4. Arquitetura Metodológica: Os 4 Modelos de Contagem
+
+![](distribuicoes_teoricas.png){width=78% fig-align="center"}
+
+| Modelo | Distribuição | Variância Condicional | Mecanismo para Zeros e Cauda |
+|:---|:---|:---|:---|
+| **1. Poisson** | $\text{Poisson}(\lambda_i)$ | $\text{Var}(Y_i) = \lambda_i$ | Equidispersão; apenas zeros amostrais $e^{-\lambda_i}$ |
+| **2. Binomial Negativa (NB2)** | $\text{Poisson-Gama}(\mu_i, \alpha)$ | $\text{Var}(Y_i) = \mu_i + \alpha\mu_i^2$ | Heterogeneidade não observada absorve cauda e zeros |
+| **3. Zero-Inflated Poisson (ZIP)** | $\text{Logit}(p_i) + \text{Poisson}(\lambda_i)$ | $(1-p_i)\lambda_i(1 + p_i\lambda_i)$ | Mistura bipartite: zeros estruturais ($p_i$) + Poisson |
+| **4. Zero-Inflated Neg. Bin. (ZINB)** | $\text{Logit}(p_i) + \text{NB2}(\mu_i, \alpha)$ | $(1-p_i)\mu_i[1 + \mu_i(\alpha + p_i)]$ | **Unifica zeros estruturais ($p_i$) + superdispersão ($\alpha$)** |
+
+---
+
+## 5. Modelo 1: Regressão de Poisson (Da Distribuição à Verossimilhança)
+
+<div class="cols-2">
+<div class="small-math">
+
+**1. Distribuição e Família Exponencial**
+$$P(Y_i = y_i \mid \lambda_i) = \frac{e^{-\lambda_i}\lambda_i^{y_i}}{y_i!} = \exp\Big\{y_i\ln\lambda_i - \lambda_i - \ln(y_i!)\Big\}$$
+- **Equidispersão:** $\mathbb{E}(Y_i \mid \mathbf{x}_i) = \text{Var}(Y_i \mid \mathbf{x}_i) = \lambda_i$.
+- **Ligação Canônica Log:** $\ln(\lambda_i) = \mathbf{x}_i^\top\boldsymbol{\beta} \iff \lambda_i = \exp(\mathbf{x}_i^\top\boldsymbol{\beta})$.
+
+**2. Função de Log-Verossimilhança $\ell(\boldsymbol{\beta})$**
+$$\ell(\boldsymbol{\beta}) = \sum_{i=1}^{n} \Big[ y_i(\mathbf{x}_i^\top\boldsymbol{\beta}) - \exp(\mathbf{x}_i^\top\boldsymbol{\beta}) - \ln(y_i!) \Big]$$
+- **Equação de Escore:** $\frac{\partial \ell}{\partial \boldsymbol{\beta}} = \sum_{i=1}^{n} (y_i - \lambda_i)\mathbf{x}_i = \mathbf{0}$.
+
+</div>
+<div>
+
+**3. Diagnóstico Empírico em Portland**
+
+<div class="box-warn">
+- **Log-Likelihood:** $\ell = -1.376{,}91$  
+- **AIC:** $2.779{,}83$ · **BIC:** $2.823{,}59$  
+- **Zeros esperados:** apenas **$26{,}0$** (vs. **142** observados!)
+</div>
+
+**Violação da Equidispersão:**
+- **Dispersão de Pearson:** $\phi_P = \mathbf{20{,}02} \gg 1{,}00$
+- **Teste de Cameron & Trivedi (1990):**
+  $$\frac{(y_i - \hat{\lambda}_i)^2 - y_i}{\hat{\lambda}_i} = \alpha\hat{\lambda}_i + \varepsilon_i \implies t = \mathbf{2{,}965} \ (p = 0{,}0034)$$
+  Rejeita-se $H_0$ de equidispersão: erros-padrão do Poisson são inválidos!
+
+</div>
+</div>
+
+---
+
+## 6. Modelo 2: Binomial Negativa / Poisson-Gama (NB2)
+
+<div class="cols-2">
+<div class="small-math">
+
+**1. Mistura Poisson-Gama para Heterogeneidade**
+- Introduz efeito latente $u_i \sim \text{Gama}(\alpha^{-1}, \alpha^{-1})$ com $\mathbb{E}(u_i)=1$ e $\text{Var}(u_i)=\alpha$:
+$$P(Y_i = y_i \mid \mu_i, \alpha) = \frac{\Gamma(y_i + \alpha^{-1})}{\Gamma(y_i+1)\Gamma(\alpha^{-1})}\left(\frac{1}{1+\alpha\mu_i}\right)^{\alpha^{-1}}\left(\frac{\alpha\mu_i}{1+\alpha\mu_i}\right)^{y_i}$$
+- **Momentos (NB2):** $\mathbb{E}(Y_i)=\mu_i = e^{\mathbf{x}_i^\top\boldsymbol{\beta}}$ e $\text{Var}(Y_i) = \mu_i + \alpha\mu_i^2$.
+
+**2. Função de Log-Verossimilhança $\ell(\boldsymbol{\beta}, \alpha)$**
+$$\ell(\boldsymbol{\beta}, \alpha) = \sum_{i=1}^{n} \left[ \ln\Gamma\left(y_i + \frac{1}{\alpha}\right) - \ln(y_i!) - \ln\Gamma\left(\frac{1}{\alpha}\right) - \frac{\ln(1+\alpha\mu_i)}{\alpha} + y_i\ln\left(\frac{\alpha\mu_i}{1+\alpha\mu_i}\right) \right]$$
+
+</div>
+<div>
+
+**3. Resultado Empírico e Ganho de Ajuste**
+
+<div class="box-card">
+- **Log-Likelihood:** salta de $-1.376{,}91$ para **$-371{,}80$**  
+- **AIC:** cai de $2.779{,}83$ para **$771{,}60$**  
+- **Dispersão estimada:** $\hat{\alpha} = \mathbf{7{,}1036}$ ($z = 6{,}77, p < 0{,}001$)  
+- **Zeros esperados:** **$140{,}1$** (de 142 observados!)
+</div>
+
+- **Teste de Razão de Verossimilhança (Poisson vs. NB2):**
+  $$LR = -2(\ell_{\text{Pois}} - \ell_{\text{NB2}}) = \mathbf{2.010{,}23} \quad (p < 0{,}0001)$$
+- Acomodar a cauda longa via $\alpha > 0$ já explica quase toda a massa em zero!
+
+</div>
+</div>
+
+---
+
+## 7. Modelo 3: Zero-Inflated Poisson (ZIP — Lambert, 1992)
+
+<div class="cols-2">
+<div class="small-math">
+
+**1. Processo Gerador em Dois Estados**
+- **Estado 1 (Zero Estrutural, prob. $p_i$):** Gera apenas $Y_i = 0$.
+- **Estado 2 (Contagem Poisson, prob. $1 - p_i$):** $Y_i \sim \text{Poisson}(\lambda_i)$.
+$$P(Y_i = y_i) = \begin{cases} p_i + (1 - p_i)e^{-\lambda_i}, & y_i = 0 \\ (1 - p_i)\dfrac{e^{-\lambda_i}\lambda_i^{y_i}}{y_i!}, & y_i > 0 \end{cases}$$
+- **Média e Variância:** $\mathbb{E}(Y_i) = (1-p_i)\lambda_i$ e $\text{Var}(Y_i) = (1-p_i)\lambda_i(1 + p_i\lambda_i)$.
+
+**2. Log-Verossimilhança Bipartite $\ell(\boldsymbol{\beta}, \boldsymbol{\gamma})$**
+$$\ell(\boldsymbol{\beta}, \boldsymbol{\gamma}) = -\sum_{i=1}^{n}\ln(1+e^{\mathbf{z}_i^\top\boldsymbol{\gamma}}) + \sum_{y_i=0}\ln\big(e^{\mathbf{z}_i^\top\boldsymbol{\gamma}} + e^{-\lambda_i}\big) + \sum_{y_i>0}\big[y_i\ln\lambda_i - \lambda_i - \ln(y_i!)\big]$$
+
+</div>
+<div>
+
+**3. Resultado Empírico e Limitação do ZIP**
+
+<div class="box-card">
+- **Log-Likelihood:** $\ell = \mathbf{-638{,}60}$ ($\text{AIC} = 1.305{,}20$)  
+- **Inflação estimada:** $\hat{p} = \text{expit}(0{,}6595) = \mathbf{65{,}9\%}$  
+- **Zeros esperados:** **$141{,}8$** (de 142 observados)  
+- **Teste de Vuong (Poisson vs. ZIP):** $z = \mathbf{5{,}496} \ (p < 0{,}0001)$
+</div>
+
+<div class="box-warn">
+**Por que o ZIP perde para a NB2 ($\ell = -638{,}60$ vs. $-371{,}80$)?**  
+Como mostram Famoye & Singh (2006), o ZIP acerta o total de zeros, mas sua parte positiva continua Poisson equidispersa, falhando na cauda longa (valores até 65).
+</div>
+
+</div>
+</div>
+
+---
+
+## 8. Modelo 4: Zero-Inflated Negative Binomial (ZINB)
+
+<div class="cols-2">
+<div class="small-math">
+
+**1. Unificando Inflação de Zeros + Superdispersão**
+- Combina probabilidade $p_i = \text{expit}(\mathbf{z}_i^\top\boldsymbol{\gamma})$ de zero estrutural com contagem **Binomial Negativa NB2** ($\mu_i = e^{\mathbf{x}_i^\top\boldsymbol{\beta}}, \alpha > 0$):
+$$P(Y_i = y_i) = \begin{cases} p_i + (1 - p_i)(1 + \alpha\mu_i)^{-\alpha^{-1}}, & y_i = 0 \\[6pt] (1 - p_i)\dfrac{\Gamma(y_i + \alpha^{-1})}{\Gamma(y_i+1)\Gamma(\alpha^{-1})}(1 + \alpha\mu_i)^{-\alpha^{-1}}\left(\dfrac{\alpha\mu_i}{1+\alpha\mu_i}\right)^{y_i}, & y_i > 0 \end{cases}$$
+
+**2. Função de Log-Verossimilhança $\ell(\boldsymbol{\beta}, \boldsymbol{\gamma}, \alpha)$**
+$$\ell = -\sum_{i=1}^{n}\ln(1+e^{\mathbf{z}_i^\top\boldsymbol{\gamma}}) + \sum_{y_i=0}\ln\Big(e^{\mathbf{z}_i^\top\boldsymbol{\gamma}} + (1+\alpha\mu_i)^{-\alpha^{-1}}\Big) + \sum_{y_i>0}\ln P_{\text{NB2}}(y_i \mid \mu_i, \alpha)$$
+
+</div>
+<div>
+
+**3. O Melhor Ajuste Global na Amostra**
+
+<div class="box-card">
+- **Log-Likelihood:** $\ell = \mathbf{-367{,}72}$ (melhor entre os 4 modelos!)  
+- **Menor AIC:** **$765{,}44$** (redução de $6{,}16$ pts frente à NB2)  
+- **Menor BIC:** **$815{,}93$** (redução de $2{,}79$ pts frente à NB2)  
+- **Dispersão no ZINB:** $\hat{\alpha} = \mathbf{1{,}5670}$ ($z = 3{,}06, p = 0{,}002$)  
+- **Zeros esperados:** **$141{,}91$** (vs. 142 observados)
+</div>
+
+- **LR Test (ZIP vs. ZINB, $H_0: \alpha = 0$):**
+  $$LR = -2(-638{,}60 - (-367{,}72)) = \mathbf{541{,}76} \quad (p < 0{,}0001)$$
+  Comprova que a superdispersão nas contagens positivas é indispensável!
+
+</div>
+</div>
+
+---
+
+## 9. Comparação Geral e Ponte com o ZIGP($\tau$) do Artigo
+
+![](comparacao_modelos.png){width=92% fig-align="center"}
+
+| Modelo | Especificação de Zeros e Dispersão | LogLik ($\ell$) | AIC | BIC | Zeros Esperados (Obs = 142) |
+|:---|:---|---:|---:|---:|---:|
+| **1. Poisson** | Sem inflação ($\pi=0$), Equidispersão ($\alpha=0$) | $-1.376{,}91$ | $2.779{,}83$ | $2.823{,}59$ | $26{,}0$ ($12{,}2\%$) |
+| **3. ZIP (Projeto)** | Inflação Logit ($\hat{\pi}=65{,}9\%$), Equidispersão ($\alpha=0$) | $-638{,}60$ | $1.305{,}20$ | $1.352{,}32$ | $141{,}8$ ($66{,}3\%$) |
+| *Artigo: ZIP($\tau$)* | *Famoye & Singh (2006): $\text{logit}(\varphi_i) = -\tau\ln\mu_i$ ($\hat{\tau}=-0{,}25$)* | *$-641{,}09$* | *$1.310{,}18$* | *$1.357{,}30$* | *$136{,}3$ ($63{,}7\%$)* |
+| **2. Binomial Negativa (NB2)** | Sem inflação ($\pi=0$), Superdispersão ($\hat{\alpha}=7{,}10$) | $-371{,}80$ | $771{,}60$ | $818{,}72$ | $140{,}1$ ($65{,}5\%$) |
+| **4. ZINB (Projeto — Vencedor)** | **Inflação Logit ($\hat{\pi}=55{,}3\%$) + Superdispersão ($\hat{\alpha}=1{,}57$)** | **$-367{,}72$** | **$765{,}44$** | **$815{,}93$** | **$141{,}9$ ($66{,}3\%$)** |
+| *Artigo: ZIGP($\tau$)* | *Famoye & Singh (2006): Poisson Generalizada ($\hat{\alpha}=0{,}31, \hat{\tau}=-0{,}12$)* | *$-365{,}84$* | *$761{,}68$* | *$812{,}17$* | *$140{,}6$ ($65{,}7\%$)* |
+
+---
+
+## 10. Fatores de Risco e Proteção: ZINB vs. ZIGP($\tau$) do Artigo
+
+![](forest_plot_irr.png){width=76% fig-align="center"}
+
+| Covariável Significativa | Coef. ZINB ($\hat{\beta}$) | $p$-valor (ZINB) | Razão de Taxas ($\text{IRR} = e^{\hat{\beta}}$) | Coef. ZIGP($\tau$) Artigo | Interpretação Substantiva (Mantidas Demais Constantes) |
+|:---|---:|---:|---:|---:|:---|
+| **Álcool/drogas do agressor (`Drug_b`)** | **$+1{,}0282$** | **$0{,}002$** | **$2{,}80\times$ ($+179{,}6\%$)** | $+1{,}5428^{**}$ | **Principal fator de risco:** quase triplica a contagem esperada de violência severa |
+| **Escolaridade da vítima (`Edu_v`)** | **$-0{,}6768$** | **$0{,}008$** | **$0{,}51\times$ ($-49{,}2\%$)** | $-1{,}5005^{**}$ | **Fator de proteção:** cada nível educacional reduz em ~49% o índice esperado |
+| **Faixa de renda da vítima (`Inc_v`)** | **$-0{,}2858$** | *$0{,}084$* | **$0{,}75\times$ ($-24{,}9\%$)** | $-0{,}4814^{*}$ | **Autonomia econômica:** maior renda da vítima reduz a exposição à violência severa |
+| **Clube — agressor (`Club_b`) / vítima (`Club_v`)** | $-1{,}262$ / $+1{,}302$ | $0{,}019$ / $0{,}012$ | $0{,}28\times$ / $3{,}68\times$ | $-1{,}987^{**}$ / $+1{,}716^{*}$ | Mesmo padrão direcional identificado por Famoye & Singh (2006, Tabela 3) |
+
+---
+
+## 11. Conclusões e Recomendações Práticas
+
+<div class="cols-2">
+<div>
+
+**Lições Metodológicas (MLG de Contagem)**
+
+1. **Nunca confie no Poisson sem testar a dispersão:** A equidispersão falha drasticamente ($\phi_P = 20{,}02$), inflando a taxa de falsos positivos (Erro Tipo I) nas covariáveis.
+2. **Superdispersão vs. Inflação de Zeros:** A comparação entre **ZIP** ($\ell = -638{,}60$) e **NB2** ($\ell = -371{,}80$) prova que modelar a heterogeneidade da cauda positiva é tão ou mais crítico que inflar zeros.
+3. **Superioridade do ZINB / ZIGP:** O **ZINB** une ambos os componentes, alcançando o menor AIC ($765{,}44$) e BIC ($815{,}93$) e replicando as conclusões do **ZIGP($\tau$)** de Famoye & Singh (2006).
+
+</div>
+<div>
+
+**Implicações para Políticas Públicas**
+
+<div class="box-card">
+- **Foco no abuso de substâncias do agressor (`Drug_b`):** Presente em $62{,}1\%$ dos agressores e associado a uma taxa **$2{,}80\times$ maior** de violência severa — intervenções integradas de monitoramento e tratamento são prioritárias.
+- **Empoderamento educacional e econômico da vítima (`Edu_v`, `Inc_v`):** Corrobora a teoria econômica de poder de barganha (Farmer & Tiefenthaler, 1997), mostrando que suporte financeiro e educacional reduz significativamente a recorrência de violência severa.
+</div>
+
+**Artefatos do Projeto:**  
+`analise_portland.ipynb` · `dashboard.py` (Dash) · `apresentacao.html` (Quarto) · `projeto_contagem.py`
+
+</div>
+</div>

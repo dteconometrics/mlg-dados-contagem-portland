@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<script src="apresentacao_files/libs/clipboard/clipboard.min.js"></script>
+<script src="apresentacao_files/libs/quarto-html/tabby.min.js"></script>
+<script src="apresentacao_files/libs/quarto-html/popper.min.js"></script>
+<script src="apresentacao_files/libs/quarto-html/tippy.umd.min.js"></script>
+<link href="apresentacao_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="apresentacao_files/libs/quarto-html/light-border.css" rel="stylesheet">
+<link href="apresentacao_files/libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.8.25">
+
+  <title>Modelos Lineares Generalizados para Dados de Contagem e Inflação de Zeros</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
+  <link rel="stylesheet" href="apresentacao_files/libs/revealjs/dist/reset.css">
+  <link rel="stylesheet" href="apresentacao_files/libs/revealjs/dist/reveal.css">
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="apresentacao_files/libs/revealjs/dist/theme/quarto-0fde88a82f0356838740f155f1088782.css">
+  <link href="apresentacao_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
+  <link href="apresentacao_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
+  <link href="apresentacao_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
+  <link href="apresentacao_files/libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
+  <style type="text/css">
+    .reveal div.sourceCode { margin: 0; overflow: auto; }
+    .reveal .slide:not(.center) { height: 100%; }
+    .reveal .slide.scrollable { overflow-y: auto; }
+    .reveal .slide ul, .reveal .slide ol { margin-bottom: 0.45em; }
+    .reveal .slide ul li, .reveal .slide ol li { margin-top: 0.3em; margin-bottom: 0.18em; }
+    .reveal { color: #0f172a; font-family: 'Segoe UI', Roboto, Arial, sans-serif; font-size: 26px; }
+    .reveal h1, .reveal h2, .reveal h3 { color: #0f766e; font-family: Georgia, serif; text-transform: none; }
+    .reveal h1 { font-size: 1.72em; line-height: 1.22; }
+    .reveal h2 { font-size: 1.32em; margin-bottom: 0.4em; border-bottom: 2px solid #ccfbf1; padding-bottom: 0.16em; }
+    .reveal h3 { font-size: 1.04em; color: #115e59; margin-bottom: 0.22em; }
+    .reveal .slides section { text-align: left; }
+    .reveal table { width: 100%; font-size: 0.76em; border-collapse: collapse; margin-top: 0.3em; }
+    .reveal table thead th { background-color: #f0fdfa; color: #0f766e; border-bottom: 2px solid #0f766e; padding: 7px 10px; }
+    .reveal table tbody td { padding: 6px 10px; border-bottom: 1px solid #e2e8f0; }
+    .reveal strong { color: #0f766e; }
+    .box-card { background: #f8fafc; border-left: 5px solid #0f766e; border-radius: 8px; padding: 11px 15px; margin: 9px 0; font-size: 0.87em; }
+    .box-warn { background: #fffbeb; border-left: 5px solid #d97706; border-radius: 8px; padding: 11px 15px; margin: 9px 0; font-size: 0.87em; }
+    .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+    .small-math { font-size: 0.82em; }
+  </style>
+</head>
+<body class="quarto-light">
+  <div class="reveal">
+    <div class="slides">
+
+<section id="title-slide" class="quarto-title-block center">
+  <h1 class="title">Modelos Lineares Generalizados para Dados de Contagem e Inflação de Zeros</h1>
+  <p class="subtitle">Da Distribuição à Verossimilhança: Um Estudo sobre Violência Doméstica em Portland (Famoye &amp; Singh, 2006)</p>
+  <div class="quarto-title-authors">
+    <div class="quarto-title-author">
+      <div class="quarto-title-author-name">Projeto de Modelagem Estatística &amp; Ciência de Dados</div>
+    </div>
+  </div>
+</section>
+
+<section id="contexto-cientifico" class="slide level2">
+<h2>1. Contexto Científico e Problema de Pesquisa</h2>
+<div class="cols-2">
+<div>
+<p><strong>Origem do Estudo (ICPSR 3353 · Parte 12)</strong></p>
+<ul>
+<li>Programa do <em>Portland Police Bureau</em> (<em>Domestic Violence Reduction Unit</em>, 1996–1997).</li>
+<li><strong>Onda 2 de entrevistas:</strong> acompanhamento com vítimas cerca de 6 meses após o episódio policial.</li>
+<li>Das <strong>396</strong> entrevistas realizadas, <strong>214</strong> possuem registros completos nas 12 covariáveis de vítima (<code>_v</code>) e agressor (<code>_b</code>).</li>
+<li><strong>Variável Resposta (<code>indice_violencia</code>):</strong> soma das frequências de 10 comportamentos de violência severa (<strong>W2Q53 a W2Q62</strong>).</li>
+</ul>
+</div>
+<div>
+<p><strong>Artigo de Referência: Famoye &amp; Singh (2006)</strong></p>
+<div class="box-card">
+<em>"Zero-Inflated Generalized Poisson Regression Model with an Application to Domestic Violence Data"</em><br>
+(<em>Journal of Data Science</em>, 4, 117–130)
+</div>
+<p><strong>Pergunta Central de Modelagem:</strong><br>
+Como evoluir da regressão de <strong>Poisson</strong> para modelos que tratam simultaneamente a <strong>superdispersão</strong> e a <strong>inflação de zeros estruturais</strong> (<strong>NB2</strong>, <strong>ZIP</strong>, <strong>ZINB</strong> e <strong>ZIGP</strong>)?</p>
+</div>
+</div>
+</section>
+
+<section id="duplo-desafio" class="slide level2">
+<h2>2. O Duplo Desafio Estatístico na Amostra de Portland</h2>
+<img data-src="perfil.png" style="width:92%; display:block; margin:0 auto;" alt="Distribuição do índice de violência: 142 zeros e 72 positivos com cauda longa até 65.">
+<div class="cols-2">
+<div class="box-card">
+<strong>1. Excesso de Zeros (66,36%)</strong><br>
+<strong>142</strong> das 214 entrevistas têm índice zero; nas <strong>72</strong> entrevistas positivas, a média salta para <strong>12,50</strong> (máximo de <strong>65</strong>).
+</div>
+<div class="box-warn">
+<strong>2. Superdispersão Extrema (Var/Média = 26,72×)</strong><br>
+Média global \(\bar{y} = 4{,}21\) vs. Variância amostral \(s^2 = 112{,}39\) (\(DP = 10{,}60\)), violando a equidispersão do Poisson.
+</div>
+</div>
+</section>
+
+<section id="variaveis-explicativas" class="slide level2">
+<h2>3. Variáveis Explicativas: Reprodução da Tabela 1 do Artigo</h2>
+<p>Doze preditores caracterizam <strong>vítima (<code>_v</code>)</strong> e <strong>agressor (<code>_b</code>)</strong> nas 214 entrevistas completas:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left;">Variável (Projeto)</th>
+<th style="text-align:center;">Sigla (Artigo)</th>
+<th style="text-align:center;">Escala / Tipo</th>
+<th style="text-align:right;">Vítima (<code>_v</code>)</th>
+<th style="text-align:right;">Agressor (<code>_b</code>)</th>
+<th style="text-align:left;">Leitura Descritiva na Amostra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>escolaridade</code></td>
+<td style="text-align:center;"><code>Edu</code></td>
+<td style="text-align:center;">Ordinal (1–3)</td>
+<td style="text-align:right;">\(2{,}29 \pm 0{,}75\)</td>
+<td style="text-align:right;">\(2{,}07 \pm 0{,}78\)</td>
+<td>Vítimas têm escolaridade média ligeiramente maior</td>
+</tr>
+<tr>
+<td><code>emprego_integral</code></td>
+<td style="text-align:center;"><code>Emp</code></td>
+<td style="text-align:center;">Binária (0/1)</td>
+<td style="text-align:right;">\(50{,}5\%\)</td>
+<td style="text-align:right;">\(65{,}9\%\)</td>
+<td>Maior proporção de emprego integral entre agressores</td>
+</tr>
+<tr>
+<td><code>faixa_renda</code></td>
+<td style="text-align:center;"><code>Inc</code></td>
+<td style="text-align:center;">Ordinal (1–5)</td>
+<td style="text-align:right;">\(2{,}57 \pm 1{,}31\)</td>
+<td style="text-align:right;">\(3{,}07 \pm 1{,}47\)</td>
+<td>Renda anual média superior entre os agressores</td>
+</tr>
+<tr>
+<td><code>interacao_familiar</code></td>
+<td style="text-align:center;"><code>Fam</code></td>
+<td style="text-align:center;">Binária (0/1)</td>
+<td style="text-align:right;">\(82{,}2\%\)</td>
+<td style="text-align:right;">\(72{,}0\%\)</td>
+<td>Alta presença de interação familiar em ambos</td>
+</tr>
+<tr>
+<td><code>participacao_clube</code></td>
+<td style="text-align:center;"><code>Club</code></td>
+<td style="text-align:center;">Binária (0/1)</td>
+<td style="text-align:right;">\(27{,}1\%\)</td>
+<td style="text-align:right;">\(19{,}2\%\)</td>
+<td>\(27{,}1\%\) das vítimas participam de clubes/grupos</td>
+</tr>
+<tr>
+<td><code>problema_alcool_drogas</code></td>
+<td style="text-align:center;"><code>Drug</code></td>
+<td style="text-align:center;">Binária (0/1)</td>
+<td style="text-align:right;">\(13{,}6\%\)</td>
+<td style="text-align:right;"><strong>\(62{,}1\%\)</strong></td>
+<td><strong>\(62{,}1\%\) dos agressores</strong> têm problema com álcool/drogas</td>
+</tr>
+</tbody>
+</table>
+</section>
+
+<section id="arquitetura-metodologica" class="slide level2">
+<h2>4. Arquitetura Metodológica: Os 4 Modelos de Contagem</h2>
+<img data-src="distribuicoes_teoricas.png" style="width:74%; display:block; margin:0 auto;" alt="Comparação teórica das distribuições Poisson, Binomial Negativa, ZIP e ZINB.">
+<table>
+<thead>
+<tr>
+<th style="text-align:left;">Modelo</th>
+<th style="text-align:left;">Distribuição</th>
+<th style="text-align:left;">Variância Condicional</th>
+<th style="text-align:left;">Mecanismo para Zeros e Cauda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Poisson</strong></td>
+<td>\(\text{Poisson}(\lambda_i)\)</td>
+<td>\(\text{Var}(Y_i) = \lambda_i\)</td>
+<td>Equidispersão; apenas zeros amostrais \(e^{-\lambda_i}\)</td>
+</tr>
+<tr>
+<td><strong>2. Binomial Negativa (NB2)</strong></td>
+<td>\(\text{Poisson-Gama}(\mu_i, \alpha)\)</td>
+<td>\(\text{Var}(Y_i) = \mu_i + \alpha\mu_i^2\)</td>
+<td>Heterogeneidade não observada absorve cauda e zeros</td>
+</tr>
+<tr>
+<td><strong>3. Zero-Inflated Poisson (ZIP)</strong></td>
+<td>\(\text{Logit}(p_i) + \text{Poisson}(\lambda_i)\)</td>
+<td>\((1-p_i)\lambda_i(1 + p_i\lambda_i)\)</td>
+<td>Mistura bipartite: zeros estruturais (\(p_i\)) + Poisson</td>
+</tr>
+<tr>
+<td><strong>4. Zero-Inflated Neg. Bin. (ZINB)</strong></td>
+<td>\(\text{Logit}(p_i) + \text{NB2}(\mu_i, \alpha)\)</td>
+<td>\((1-p_i)\mu_i[1 + \mu_i(\alpha + p_i)]\)</td>
+<td><strong>Unifica zeros estruturais (\(p_i\)) + superdispersão (\(\alpha\))</strong></td>
+</tr>
+</tbody>
+</table>
+</section>
+
+<section id="modelo-1-poisson" class="slide level2">
+<h2>5. Modelo 1: Regressão de Poisson (Da Distribuição à Verossimilhança)</h2>
+<div class="cols-2">
+<div class="small-math">
+<p><strong>1. Distribuição e Família Exponencial</strong></p>
+\[P(Y_i = y_i \mid \lambda_i) = \frac{e^{-\lambda_i}\lambda_i^{y_i}}{y_i!} = \exp\Big\{y_i\ln\lambda_i - \lambda_i - \ln(y_i!)\Big\}\]
+<ul>
+<li><strong>Equidispersão:</strong> \(\mathbb{E}(Y_i \mid \mathbf{x}_i) = \text{Var}(Y_i \mid \mathbf{x}_i) = \lambda_i\).</li>
+<li><strong>Ligação Canônica Log:</strong> \(\ln(\lambda_i) = \mathbf{x}_i^\top\boldsymbol{\beta} \iff \lambda_i = \exp(\mathbf{x}_i^\top\boldsymbol{\beta})\).</li>
+</ul>
+<p><strong>2. Função de Log-Verossimilhança \(\ell(\boldsymbol{\beta})\)</strong></p>
+\[\ell(\boldsymbol{\beta}) = \sum_{i=1}^{n} \Big[ y_i(\mathbf{x}_i^\top\boldsymbol{\beta}) - \exp(\mathbf{x}_i^\top\boldsymbol{\beta}) - \ln(y_i!) \Big]\]
+<ul>
+<li><strong>Equação de Escore:</strong> \(\frac{\partial \ell}{\partial \boldsymbol{\beta}} = \sum_{i=1}^{n} (y_i - \lambda_i)\mathbf{x}_i = \mathbf{0}\).</li>
+</ul>
+</div>
+<div>
+<p><strong>3. Diagnóstico Empírico em Portland</strong></p>
+<div class="box-warn">
+• <strong>Log-Likelihood:</strong> \(\ell = -1.376{,}91\)<br>
+• <strong>AIC:</strong> \(2.779{,}83\) · <strong>BIC:</strong> \(2.823{,}59\)<br>
+• <strong>Zeros esperados:</strong> apenas <strong>\(26{,}0\)</strong> (vs. <strong>142</strong> observados!)
+</div>
+<p><strong>Violação da Equidispersão:</strong></p>
+<ul>
+<li><strong>Dispersão de Pearson:</strong> \(\phi_P = \mathbf{20{,}02} \gg 1{,}00\)</li>
+<li><strong>Teste de Cameron &amp; Trivedi (1990):</strong>
+\[\frac{(y_i - \hat{\lambda}_i)^2 - y_i}{\hat{\lambda}_i} = \alpha\hat{\lambda}_i + \varepsilon_i \implies t = \mathbf{2{,}965} \ (p = 0{,}0034)\]
+Rejeita-se \(H_0\) de equidispersão: erros-padrão do Poisson são inválidos!</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="modelo-2-bneg" class="slide level2">
+<h2>6. Modelo 2: Binomial Negativa / Poisson-Gama (NB2)</h2>
+<div class="cols-2">
+<div class="small-math">
+<p><strong>1. Mistura Poisson-Gama para Heterogeneidade</strong></p>
+<ul>
+<li>Introduz efeito latente \(u_i \sim \text{Gama}(\alpha^{-1}, \alpha^{-1})\) com \(\mathbb{E}(u_i)=1\) e \(\text{Var}(u_i)=\alpha\):</li>
+</ul>
+\[P(Y_i = y_i \mid \mu_i, \alpha) = \frac{\Gamma(y_i + \alpha^{-1})}{\Gamma(y_i+1)\Gamma(\alpha^{-1})}\left(\frac{1}{1+\alpha\mu_i}\right)^{\alpha^{-1}}\left(\frac{\alpha\mu_i}{1+\alpha\mu_i}\right)^{y_i}\]
+<ul>
+<li><strong>Momentos (NB2):</strong> \(\mathbb{E}(Y_i)=\mu_i = e^{\mathbf{x}_i^\top\boldsymbol{\beta}}\) e \(\text{Var}(Y_i) = \mu_i + \alpha\mu_i^2\).</li>
+</ul>
+<p><strong>2. Função de Log-Verossimilhança \(\ell(\boldsymbol{\beta}, \alpha)\)</strong></p>
+\[\ell(\boldsymbol{\beta}, \alpha) = \sum_{i=1}^{n} \left[ \ln\Gamma\left(y_i + \frac{1}{\alpha}\right) - \ln(y_i!) - \ln\Gamma\left(\frac{1}{\alpha}\right) - \frac{\ln(1+\alpha\mu_i)}{\alpha} + y_i\ln\left(\frac{\alpha\mu_i}{1+\alpha\mu_i}\right) \right]\]
+</div>
+<div>
+<p><strong>3. Resultado Empírico e Ganho de Ajuste</strong></p>
+<div class="box-card">
+• <strong>Log-Likelihood:</strong> salta de \(-1.376{,}91\) para <strong>\(-371{,}80\)</strong><br>
+• <strong>AIC:</strong> cai de \(2.779{,}83\) para <strong>\(771{,}60\)</strong><br>
+• <strong>Dispersão estimada:</strong> \(\hat{\alpha} = \mathbf{7{,}1036}\) (\(z = 6{,}77, p &lt; 0{,}001\))<br>
+• <strong>Zeros esperados:</strong> <strong>\(140{,}1\)</strong> (de 142 observados!)
+</div>
+<ul>
+<li><strong>Teste de Razão de Verossimilhança (Poisson vs. NB2):</strong>
+\[LR = -2(\ell_{\text{Pois}} - \ell_{\text{NB2}}) = \mathbf{2.010{,}23} \quad (p &lt; 0{,}0001)\]</li>
+<li>Acomodar a cauda longa via \(\alpha &gt; 0\) já explica quase toda a massa em zero!</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="modelo-3-zip" class="slide level2">
+<h2>7. Modelo 3: Zero-Inflated Poisson (ZIP — Lambert, 1992)</h2>
+<div class="cols-2">
+<div class="small-math">
+<p><strong>1. Processo Gerador em Dois Estados</strong></p>
+<ul>
+<li><strong>Estado 1 (Zero Estrutural, prob. \(p_i\)):</strong> Gera apenas \(Y_i = 0\).</li>
+<li><strong>Estado 2 (Contagem Poisson, prob. \(1 - p_i\)):</strong> \(Y_i \sim \text{Poisson}(\lambda_i)\).</li>
+</ul>
+\[P(Y_i = y_i) = \begin{cases} p_i + (1 - p_i)e^{-\lambda_i}, &amp; y_i = 0 \\ (1 - p_i)\dfrac{e^{-\lambda_i}\lambda_i^{y_i}}{y_i!}, &amp; y_i &gt; 0 \end{cases}\]
+<ul>
+<li><strong>Média e Variância:</strong> \(\mathbb{E}(Y_i) = (1-p_i)\lambda_i\) e \(\text{Var}(Y_i) = (1-p_i)\lambda_i(1 + p_i\lambda_i)\).</li>
+</ul>
+<p><strong>2. Log-Verossimilhança Bipartite \(\ell(\boldsymbol{\beta}, \boldsymbol{\gamma})\)</strong></p>
+\[\ell(\boldsymbol{\beta}, \boldsymbol{\gamma}) = -\sum_{i=1}^{n}\ln(1+e^{\mathbf{z}_i^\top\boldsymbol{\gamma}}) + \sum_{y_i=0}\ln\big(e^{\mathbf{z}_i^\top\boldsymbol{\gamma}} + e^{-\lambda_i}\big) + \sum_{y_i&gt;0}\big[y_i\ln\lambda_i - \lambda_i - \ln(y_i!)\big]\]
+</div>
+<div>
+<p><strong>3. Resultado Empírico e Limitação do ZIP</strong></p>
+<div class="box-card">
+• <strong>Log-Likelihood:</strong> \(\ell = \mathbf{-638{,}60}\) (\(\text{AIC} = 1.305{,}20\))<br>
+• <strong>Inflação estimada:</strong> \(\hat{p} = \text{expit}(0{,}6595) = \mathbf{65{,}9\%}\)<br>
+• <strong>Zeros esperados:</strong> <strong>\(141{,}8\)</strong> (de 142 observados)<br>
+• <strong>Teste de Vuong (Poisson vs. ZIP):</strong> \(z = \mathbf{5{,}496} \ (p &lt; 0{,}0001)\)
+</div>
+<div class="box-warn">
+<strong>Por que o ZIP perde para a NB2 (\(\ell = -638{,}60\) vs. \(-371{,}80\))?</strong><br>
+Como mostram Famoye &amp; Singh (2006), o ZIP acerta o total de zeros, mas sua parte positiva continua Poisson equidispersa, falhando na cauda longa (valores até 65).
+</div>
+</div>
+</div>
+</section>
+
+<section id="modelo-4-zinb" class="slide level2">
+<h2>8. Modelo 4: Zero-Inflated Negative Binomial (ZINB)</h2>
+<div class="cols-2">
+<div class="small-math">
+<p><strong>1. Unificando Inflação de Zeros + Superdispersão</strong></p>
+<ul>
+<li>Combina probabilidade \(p_i = \text{expit}(\mathbf{z}_i^\top\boldsymbol{\gamma})\) de zero estrutural com contagem <strong>Binomial Negativa NB2</strong> (\(\mu_i = e^{\mathbf{x}_i^\top\boldsymbol{\beta}}, \alpha &gt; 0\)):</li>
+</ul>
+\[P(Y_i = y_i) = \begin{cases} p_i + (1 - p_i)(1 + \alpha\mu_i)^{-\alpha^{-1}}, &amp; y_i = 0 \\[6pt] (1 - p_i)\dfrac{\Gamma(y_i + \alpha^{-1})}{\Gamma(y_i+1)\Gamma(\alpha^{-1})}(1 + \alpha\mu_i)^{-\alpha^{-1}}\left(\dfrac{\alpha\mu_i}{1+\alpha\mu_i}\right)^{y_i}, &amp; y_i &gt; 0 \end{cases}\]
+<p><strong>2. Função de Log-Verossimilhança \(\ell(\boldsymbol{\beta}, \boldsymbol{\gamma}, \alpha)\)</strong></p>
+\[\ell = -\sum_{i=1}^{n}\ln(1+e^{\mathbf{z}_i^\top\boldsymbol{\gamma}}) + \sum_{y_i=0}\ln\Big(e^{\mathbf{z}_i^\top\boldsymbol{\gamma}} + (1+\alpha\mu_i)^{-\alpha^{-1}}\Big) + \sum_{y_i&gt;0}\ln P_{\text{NB2}}(y_i \mid \mu_i, \alpha)\]
+</div>
+<div>
+<p><strong>3. O Melhor Ajuste Global na Amostra</strong></p>
+<div class="box-card">
+• <strong>Log-Likelihood:</strong> \(\ell = \mathbf{-367{,}72}\) (melhor entre os 4 modelos!)<br>
+• <strong>Menor AIC:</strong> <strong>\(765{,}44\)</strong> (redução de \(6{,}16\) pts frente à NB2)<br>
+• <strong>Menor BIC:</strong> <strong>\(815{,}93\)</strong> (redução de \(2{,}79\) pts frente à NB2)<br>
+• <strong>Dispersão no ZINB:</strong> \(\hat{\alpha} = \mathbf{1{,}5670}\) (\(z = 3{,}06, p = 0{,}002\))<br>
+• <strong>Zeros esperados:</strong> <strong>\(141{,}91\)</strong> (vs. 142 observados)
+</div>
+<ul>
+<li><strong>LR Test (ZIP vs. ZINB, \(H_0: \alpha = 0\)):</strong>
+\[LR = -2(-638{,}60 - (-367{,}72)) = \mathbf{541{,}76} \quad (p &lt; 0{,}0001)\]
+Comprova que a superdispersão nas contagens positivas é indispensável!</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="comparacao-geral" class="slide level2">
+<h2>9. Comparação Geral e Ponte com o ZIGP(\(\tau\)) do Artigo</h2>
+<img data-src="comparacao_modelos.png" style="width:88%; display:block; margin:0 auto;" alt="Comparação de frequências observadas vs esperadas e Log-Likelihood dos modelos.">
+<table>
+<thead>
+<tr>
+<th style="text-align:left;">Modelo</th>
+<th style="text-align:left;">Especificação de Zeros e Dispersão</th>
+<th style="text-align:right;">LogLik (\(\ell\))</th>
+<th style="text-align:right;">AIC</th>
+<th style="text-align:right;">BIC</th>
+<th style="text-align:right;">Zeros Esperados (Obs = 142)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Poisson</strong></td>
+<td>Sem inflação (\(\pi=0\)), Equidispersão (\(\alpha=0\))</td>
+<td style="text-align:right;">\(-1.376{,}91\)</td>
+<td style="text-align:right;">\(2.779{,}83\)</td>
+<td style="text-align:right;">\(2.823{,}59\)</td>
+<td style="text-align:right;">\(26{,}0\) (\(12{,}2\%\))</td>
+</tr>
+<tr>
+<td><strong>3. ZIP (Projeto)</strong></td>
+<td>Inflação Logit (\(\hat{\pi}=65{,}9\%\)), Equidispersão (\(\alpha=0\))</td>
+<td style="text-align:right;">\(-638{,}60\)</td>
+<td style="text-align:right;">\(1.305{,}20\)</td>
+<td style="text-align:right;">\(1.352{,}32\)</td>
+<td style="text-align:right;">\(141{,}8\) (\(66{,}3\%\))</td>
+</tr>
+<tr>
+<td><em>Artigo: ZIP(\(\tau\))</em></td>
+<td><em>Famoye &amp; Singh (2006): \(\text{logit}(\varphi_i) = -\tau\ln\mu_i\) (\(\hat{\tau}=-0{,}25\))</em></td>
+<td style="text-align:right;"><em>\(-641{,}09\)</em></td>
+<td style="text-align:right;"><em>\(1.310{,}18\)</em></td>
+<td style="text-align:right;"><em>\(1.357{,}30\)</em></td>
+<td style="text-align:right;"><em>\(136{,}3\) (\(63{,}7\%\))</em></td>
+</tr>
+<tr>
+<td><strong>2. Binomial Negativa (NB2)</strong></td>
+<td>Sem inflação (\(\pi=0\)), Superdispersão (\(\hat{\alpha}=7{,}10\))</td>
+<td style="text-align:right;">\(-371{,}80\)</td>
+<td style="text-align:right;">\(771{,}60\)</td>
+<td style="text-align:right;">\(818{,}72\)</td>
+<td style="text-align:right;">\(140{,}1\) (\(65{,}5\%\))</td>
+</tr>
+<tr>
+<td><strong>4. ZINB (Projeto — Vencedor)</strong></td>
+<td><strong>Inflação Logit (\(\hat{\pi}=55{,}3\%\)) + Superdispersão (\(\hat{\alpha}=1{,}57\))</strong></td>
+<td style="text-align:right;"><strong>\(-367{,}72\)</strong></td>
+<td style="text-align:right;"><strong>\(765{,}44\)</strong></td>
+<td style="text-align:right;"><strong>\(815{,}93\)</strong></td>
+<td style="text-align:right;"><strong>\(141{,}9\) (\(66{,}3\%\))</strong></td>
+</tr>
+<tr>
+<td><em>Artigo: ZIGP(\(\tau\))</em></td>
+<td><em>Famoye &amp; Singh (2006): Poisson Generalizada (\(\hat{\alpha}=0{,}31, \hat{\tau}=-0{,}12\))</em></td>
+<td style="text-align:right;"><em>\(-365{,}84\)</em></td>
+<td style="text-align:right;"><em>\(761{,}68\)</em></td>
+<td style="text-align:right;"><em>\(812{,}17\)</em></td>
+<td style="text-align:right;"><em>\(140{,}6\) (\(65{,}7\%\))</em></td>
+</tr>
+</tbody>
+</table>
+</section>
+
+<section id="fatores-risco" class="slide level2">
+<h2>10. Fatores de Risco e Proteção: ZINB vs. ZIGP(\(\tau\)) do Artigo</h2>
+<img data-src="forest_plot_irr.png" style="width:72%; display:block; margin:0 auto;" alt="Forest plot comparando coeficientes do ZINB e ZIGP do artigo.">
+<table>
+<thead>
+<tr>
+<th style="text-align:left;">Covariável Significativa</th>
+<th style="text-align:right;">Coef. ZINB (\(\hat{\beta}\))</th>
+<th style="text-align:right;">\(p\)-valor (ZINB)</th>
+<th style="text-align:right;">Razão de Taxas (\(\text{IRR} = e^{\hat{\beta}}\))</th>
+<th style="text-align:right;">Coef. ZIGP(\(\tau\)) Artigo</th>
+<th style="text-align:left;">Interpretação Substantiva (Mantidas Demais Constantes)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Álcool/drogas do agressor (<code>Drug_b</code>)</strong></td>
+<td style="text-align:right;"><strong>\(+1{,}0282\)</strong></td>
+<td style="text-align:right;"><strong>\(0{,}002\)</strong></td>
+<td style="text-align:right;"><strong>\(2{,}80\times\) (\(+179{,}6\%\))</strong></td>
+<td style="text-align:right;">\(+1{,}5428^{**}\)</td>
+<td><strong>Principal fator de risco:</strong> quase triplica a contagem esperada de violência severa</td>
+</tr>
+<tr>
+<td><strong>Escolaridade da vítima (<code>Edu_v</code>)</strong></td>
+<td style="text-align:right;"><strong>\(-0{,}6768\)</strong></td>
+<td style="text-align:right;"><strong>\(0{,}008\)</strong></td>
+<td style="text-align:right;"><strong>\(0{,}51\times\) (\(-49{,}2\%\))</strong></td>
+<td style="text-align:right;">\(-1{,}5005^{**}\)</td>
+<td><strong>Fator de proteção:</strong> cada nível educacional reduz em ~49% o índice esperado</td>
+</tr>
+<tr>
+<td><strong>Faixa de renda da vítima (<code>Inc_v</code>)</strong></td>
+<td style="text-align:right;"><strong>\(-0{,}2858\)</strong></td>
+<td style="text-align:right;"><em>\(0{,}084\)</em></td>
+<td style="text-align:right;"><strong>\(0{,}75\times\) (\(-24{,}9\%\))</strong></td>
+<td style="text-align:right;">\(-0{,}4814^{*}\)</td>
+<td><strong>Autonomia econômica:</strong> maior renda da vítima reduz a exposição à violência severa</td>
+</tr>
+<tr>
+<td><strong>Clube — agressor (<code>Club_b</code>) / vítima (<code>Club_v</code>)</strong></td>
+<td style="text-align:right;">\(-1{,}262\) / \(+1{,}302\)</td>
+<td style="text-align:right;">\(0{,}019\) / \(0{,}012\)</td>
+<td style="text-align:right;">\(0{,}28\times\) / \(3{,}68\times\)</td>
+<td style="text-align:right;">\(-1{,}987^{**}\) / \(+1{,}716^{*}\)</td>
+<td>Mesmo padrão direcional identificado por Famoye &amp; Singh (2006, Tabela 3)</td>
+</tr>
+</tbody>
+</table>
+</section>
+
+<section id="conclusoes" class="slide level2">
+<h2>11. Conclusões e Recomendações Práticas</h2>
+<div class="cols-2">
+<div>
+<p><strong>Lições Metodológicas (MLG de Contagem)</strong></p>
+<ol>
+<li><strong>Nunca confie no Poisson sem testar a dispersão:</strong> A equidispersão falha drasticamente (\(\phi_P = 20{,}02\)), inflando a taxa de falsos positivos (Erro Tipo I) nas covariáveis.</li>
+<li><strong>Superdispersão vs. Inflação de Zeros:</strong> A comparação entre <strong>ZIP</strong> (\(\ell = -638{,}60\)) e <strong>NB2</strong> (\(\ell = -371{,}80\)) prova que modelar a heterogeneidade da cauda positiva é tão ou mais crítico que inflar zeros.</li>
+<li><strong>Superioridade do ZINB / ZIGP:</strong> O <strong>ZINB</strong> une ambos os componentes, alcançando o menor AIC (\(765{,}44\)) e BIC (\(815{,}93\)) e replicando as conclusões do <strong>ZIGP(\(\tau\))</strong> de Famoye &amp; Singh (2006).</li>
+</ol>
+</div>
+<div>
+<p><strong>Implicações para Políticas Públicas</strong></p>
+<div class="box-card">
+• <strong>Foco no abuso de substâncias do agressor (<code>Drug_b</code>):</strong> Presente em \(62{,}1\%\) dos agressores e associado a uma taxa <strong>\(2{,}80\times\) maior</strong> de violência severa — intervenções integradas de monitoramento e tratamento são prioritárias.<br><br>
+• <strong>Empoderamento educacional e econômico da vítima (<code>Edu_v</code>, <code>Inc_v</code>):</strong> Corrobora a teoria econômica de poder de barganha (Farmer &amp; Tiefenthaler, 1997), mostrando que suporte financeiro e educacional reduz significativamente a recorrência de violência severa.
+</div>
+<p><strong>Referências:</strong> <a href="https://www.icpsr.umich.edu/web/NACJD/studies/3353/datadocumentation" target="_blank">Estudo ICPSR 3353 · Parte 12</a> · <a href="https://jds-online.org/journal/JDS/article/1054/info" target="_blank">Famoye &amp; Singh (2006)</a></p>
+</div>
+</div>
+</section>
+
+    </div>
+  <div class="quarto-auto-generated-content" style="display: none;">
+<div class="footer footer-default">
+</div>
+</div></div>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script>
+  <script src="apresentacao_files/libs/revealjs/dist/reveal.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/reveal-menu/menu.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/quarto-support/support.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/notes/notes.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/search/search.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/zoom/zoom.js"></script>
+  <script src="apresentacao_files/libs/revealjs/plugin/math/math.js"></script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script>
+
+  <script>
+      Reveal.initialize({
+        'controlsAuto': true,
+        'previewLinksAuto': false,
+        'pdfSeparateFragments': false,
+        'autoAnimateEasing': "ease",
+        'autoAnimateDuration': 1,
+        'autoAnimateUnmatched': true,
+        'jumpToSlide': true,
+        'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"openButton":true},
+        'smaller': false,
+        controls: true,
+        controlsTutorial: false,
+        controlsLayout: 'edges',
+        controlsBackArrows: 'faded',
+        progress: true,
+        slideNumber: 'c/t',
+        showSlideNumber: 'all',
+        hash: true,
+        hashOneBasedIndex: false,
+        respondToHashChanges: true,
+        history: false,
+        keyboard: true,
+        overview: true,
+        disableLayout: false,
+        center: false,
+        touch: true,
+        loop: false,
+        rtl: false,
+        navigationMode: 'linear',
+        shuffle: false,
+        fragments: true,
+        fragmentInURL: false,
+        embedded: false,
+        help: true,
+        pause: true,
+        showNotes: false,
+        autoSlide: 0,
+        autoSlideStoppable: true,
+        mouseWheel: false,
+        display: 'block',
+        hideInactiveCursor: true,
+        hideCursorTime: 5000,
+        previewLinks: false,
+        transition: 'fade',
+        transitionSpeed: 'default',
+        backgroundTransition: 'none',
+        viewDistance: 3,
+        mobileViewDistance: 2,
+        width: 1280,
+        height: 740,
+        margin: 0.08,
+        math: {
+          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          config: 'TeX-AMS_HTML-full',
+          tex2jax: {
+            inlineMath: [['\\(','\\)']],
+            displayMath: [['\\[','\\]']],
+            balanceBraces: true,
+            processEscapes: false,
+            processRefs: true,
+            processEnvironments: true,
+            preview: 'TeX',
+            skipTags: ['script','noscript','style','textarea','pre','code'],
+            ignoreClass: 'tex2jax_ignore',
+            processClass: 'tex2jax_process'
+          },
+        },
+        plugins: [QuartoLineHighlight, PdfExport, RevealMenu, QuartoSupport, RevealMath, RevealNotes, RevealSearch, RevealZoom]
+      });
+  </script>
+</body></html>

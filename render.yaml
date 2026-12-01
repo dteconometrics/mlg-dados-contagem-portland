@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: mlg-dados-contagem-portland
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-dash.txt
+    startCommand: gunicorn dashboard:server
